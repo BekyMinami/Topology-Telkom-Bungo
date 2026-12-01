@@ -1,7 +1,7 @@
 nama_perangkat,jenis,ip_address,kapasitas_port,parent_id,latitude,longitude,status
 Router Core Bungo,Router,10.10.0.1,32 Port,,-1.497,102.1167,Gangguan
 Router Distribusi Pasar,Router,10.10.0.2,16 Port,1,-1.489,102.12,Normal
-Router Distribusi Rimbo,Router,10.10.0.3,16 Port,1,-1.506,102.109,Normal
+Router Distribusi Rimbo Tengah,Router,10.10.0.3,16 Port,1,-1.506,102.109,Normal
 Switch Kantor Telkom Bungo,Switch,10.10.2.1,24 Port,1,-1.4985,102.116,Gangguan
 Access Point Kantor Telkom,Access Point,10.10.3.1,1 Port,4,-1.4992,102.1148,Gangguan
 OLT Pasar Muara Bungo,OLT,10.10.1.1,16 PON,2,-1.482,102.123,Normal
