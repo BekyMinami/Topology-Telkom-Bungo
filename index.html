@@ -311,7 +311,8 @@ const STO = Object.freeze({id:0,nama:"STO Muara Bungo",jenis:"STO",ip:"",port:""
 // Ubah ke false jika memakai data asli, agar status mengikuti field "status".
 let SIMULASI_STATUS = true;
 // Data hasil tambah/import (tersimpan di browser) menggantikan data sample
-try{const sv=localStorage.getItem("nms_data"); if(sv){ DATA=JSON.parse(sv); SIMULASI_STATUS = false; }}catch(e){}
+try{localStorage.removeItem("nms_data");}catch(e){} // buang data lama (versi sebelumnya, mis. data Jambi)
+try{const sv=localStorage.getItem("nms_data_v2"); if(sv){ DATA=JSON.parse(sv); SIMULASI_STATUS = false; }}catch(e){}
 const WARNA = {Router:'#3b82f6',Switch:'#06b6d4','Access Point':'#ec4899',OLT:'#8b5cf6',ODC:'#f59e0b',ODP:'#b91010',ONT:'#10b981'};
 let byId = {};
 
@@ -444,7 +445,7 @@ function downloadCSV(){
 // Admin & penyimpanan
 let currentUser = null;
 const isAdmin = () => currentUser && currentUser.role==='Admin';
-const save = () => { try{localStorage.setItem('nms_data',JSON.stringify(DATA));}catch(e){} };
+const save = () => { try{localStorage.setItem('nms_data_v2',JSON.stringify(DATA));}catch(e){} };
 function pesan(t,ok){
   const m = document.getElementById('tMsg');
   m.className = 'alert '+(ok?'alert-ok':'alert-err');
