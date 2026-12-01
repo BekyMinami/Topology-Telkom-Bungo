@@ -147,7 +147,7 @@ body.locked #login{display:flex}
     <div class="stat"><small>Total Infrastruktur</small><h3 id="sNode"></h3></div>
     <div class="stat"><small>Total Titik Pasif</small><h3 id="sPasif"></h3></div>
     <div class="stat"><small>Status Utama (OLT)</small><h3 id="sOlt"></h3></div>
-    <div class="stat"><small>ODP Terdampak Gangguan</small><h3 id="sDown"></h3></div>
+    <div class="stat"><small>ODP / ONT Terdampak Gangguan</small><h3 id="sDown"></h3></div>
   </div>
 
   <div class="grid">
@@ -162,7 +162,7 @@ body.locked #login{display:flex}
       <option value="">-- Semua Jenis --</option>
       <option>STO</option>
       <option>Router</option><option>Switch</option><option>Access Point</option>
-      <option>OLT</option><option>ODC</option><option>ODP</option>
+      <option>OLT</option><option>ODC</option><option>ODP</option><option>ONT</option>
     </select>
   </div>
 
@@ -201,7 +201,7 @@ body.locked #login{display:flex}
       <label>Nama Perangkat / ODP / ODC</label>
       <input id="tNama" placeholder="Contoh: ODP-BNG-FA/01">
       <label>Jenis Perangkat</label>
-      <select id="tJenis"><option>Router</option><option>Switch</option><option>Access Point</option><option>OLT</option><option>ODC</option><option>ODP</option></select>
+      <select id="tJenis"><option>Router</option><option>Switch</option><option>Access Point</option><option>OLT</option><option>ODC</option><option>ODP</option><option>ONT</option></select>
       <label>IP Address (kosongkan jika ODC/ODP pasif)</label>
       <input id="tIp" placeholder="Contoh: 192.168.1.1 (opsional)">
       <label>Status (hanya untuk perangkat ber-IP)</label>
@@ -219,7 +219,7 @@ body.locked #login{display:flex}
 
     <div class="rcard">
       <h3>Import Data Massal (CSV / Excel)</h3>
-      <p>Upload file <b>.csv, .xlsx, atau .xls</b>. Baris pertama = header. Urutan kolom: <b>nama, jenis, ip, kapasitas_port, parent_id, latitude, longitude</b>, dan kolom ke-8 <b>status</b> (opsional: <code>Normal</code> atau <code>Gangguan</code>, hanya dibaca untuk perangkat ber-IP). <code>parent_id</code> diisi nomor urut baris data induk (baris data pertama = 1).</p>
+      <p>Upload file <b>.csv, .xlsx, atau .xls</b>. Baris pertama = header. Urutan kolom: <b>nama, jenis, ip, kapasitas_port, parent_id, latitude, longitude</b>, dan kolom ke-8 <b>status</b> (opsional: <code>Normal</code> atau <code>Gangguan</code>, dibaca untuk perangkat ber-IP dan ONT). <code>parent_id</code> diisi nomor urut baris data induk (baris data pertama = 1).</p>
       <input type="file" id="tFile" accept=".csv,.xlsx,.xls">
       <button class="rbtn blue" onclick="importFile()">Upload &amp; Import Data</button>
     </div>
@@ -236,39 +236,71 @@ body.locked #login{display:flex}
    perangkat pasif mengikuti status parent-nya).
    ============================================================ */
 let DATA = [
-  {"id":1,"nama":"Router Core Bungo","jenis":"Router","ip":"10.10.0.1","port":"32 Port","parent":null,"lat":-1.497,"lng":102.1167,"status":"Normal"},
-  {"id":2,"nama":"Router Distribusi Pasar","jenis":"Router","ip":"10.10.0.2","port":"16 Port","parent":1,"lat":-1.489,"lng":102.12,"status":"Gangguan"},
-  {"id":3,"nama":"Router Distribusi Rimbo","jenis":"Router","ip":"10.10.0.3","port":"16 Port","parent":1,"lat":-1.506,"lng":102.109,"status":"Gangguan"},
-  {"id":4,"nama":"Switch Kantor Telkom Bungo","jenis":"Switch","ip":"10.10.2.1","port":"24 Port","parent":1,"lat":-1.4985,"lng":102.116,"status":"Normal"},
-  {"id":5,"nama":"Access Point Kantor Telkom","jenis":"Access Point","ip":"10.10.3.1","port":"1 Port","parent":4,"lat":-1.4992,"lng":102.1148,"status":"Normal"},
+  {"id":1,"nama":"Router Core Bungo","jenis":"Router","ip":"10.10.0.1","port":"32 Port","parent":null,"lat":-1.497,"lng":102.1167,"status":"Gangguan"},
+  {"id":2,"nama":"Router Distribusi Pasar","jenis":"Router","ip":"10.10.0.2","port":"16 Port","parent":1,"lat":-1.489,"lng":102.12,"status":"Normal"},
+  {"id":3,"nama":"Router Distribusi Rimbo","jenis":"Router","ip":"10.10.0.3","port":"16 Port","parent":1,"lat":-1.506,"lng":102.109,"status":"Normal"},
+  {"id":4,"nama":"Switch Kantor Telkom Bungo","jenis":"Switch","ip":"10.10.2.1","port":"24 Port","parent":1,"lat":-1.4985,"lng":102.116,"status":"Gangguan"},
+  {"id":5,"nama":"Access Point Kantor Telkom","jenis":"Access Point","ip":"10.10.3.1","port":"1 Port","parent":4,"lat":-1.4992,"lng":102.1148,"status":"Gangguan"},
   {"id":6,"nama":"OLT Pasar Muara Bungo","jenis":"OLT","ip":"10.10.1.1","port":"16 PON","parent":2,"lat":-1.482,"lng":102.123,"status":"Normal"},
   {"id":7,"nama":"ODC-PSR-FA","jenis":"ODC","ip":"","port":"144 Core","parent":6,"lat":-1.478,"lng":102.126,"status":""},
   {"id":8,"nama":"ODP-PSR-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":7,"lat":-1.4758,"lng":102.1275,"status":""},
-  {"id":9,"nama":"ODP-PSR-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":7,"lat":-1.4798,"lng":102.1282,"status":""},
-  {"id":10,"nama":"ODC-PSR-FB","jenis":"ODC","ip":"","port":"96 Core","parent":6,"lat":-1.485,"lng":102.119,"status":""},
-  {"id":11,"nama":"ODP-PSR-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":10,"lat":-1.4828,"lng":102.1205,"status":""},
-  {"id":12,"nama":"ODP-PSR-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":10,"lat":-1.4868,"lng":102.1212,"status":""},
-  {"id":13,"nama":"OLT Sungai Kerjan","jenis":"OLT","ip":"10.10.1.2","port":"16 PON","parent":2,"lat":-1.485,"lng":102.113,"status":"Gangguan"},
-  {"id":14,"nama":"ODC-SKJ-FA","jenis":"ODC","ip":"","port":"144 Core","parent":13,"lat":-1.481,"lng":102.116,"status":""},
-  {"id":15,"nama":"ODP-SKJ-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":14,"lat":-1.4788,"lng":102.1175,"status":""},
-  {"id":16,"nama":"ODP-SKJ-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":14,"lat":-1.4828,"lng":102.1182,"status":""},
-  {"id":17,"nama":"ODC-SKJ-FB","jenis":"ODC","ip":"","port":"96 Core","parent":13,"lat":-1.488,"lng":102.109,"status":""},
-  {"id":18,"nama":"ODP-SKJ-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":17,"lat":-1.4858,"lng":102.1105,"status":""},
-  {"id":19,"nama":"ODP-SKJ-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":17,"lat":-1.4898,"lng":102.1112,"status":""},
-  {"id":20,"nama":"OLT Bathin III","jenis":"OLT","ip":"10.10.1.3","port":"16 PON","parent":3,"lat":-1.513,"lng":102.103,"status":"Normal"},
-  {"id":21,"nama":"ODC-BTH-FA","jenis":"ODC","ip":"","port":"144 Core","parent":20,"lat":-1.509,"lng":102.106,"status":""},
-  {"id":22,"nama":"ODP-BTH-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":21,"lat":-1.5068,"lng":102.1075,"status":""},
-  {"id":23,"nama":"ODP-BTH-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":21,"lat":-1.5108,"lng":102.1082,"status":""},
-  {"id":24,"nama":"ODC-BTH-FB","jenis":"ODC","ip":"","port":"96 Core","parent":20,"lat":-1.516,"lng":102.099,"status":""},
-  {"id":25,"nama":"ODP-BTH-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":24,"lat":-1.5138,"lng":102.1005,"status":""},
-  {"id":26,"nama":"ODP-BTH-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":24,"lat":-1.5178,"lng":102.1012,"status":""},
-  {"id":27,"nama":"OLT Rimbo Tengah","jenis":"OLT","ip":"10.10.1.4","port":"16 PON","parent":3,"lat":-1.51,"lng":102.119,"status":"Normal"},
-  {"id":28,"nama":"ODC-RMB-FA","jenis":"ODC","ip":"","port":"144 Core","parent":27,"lat":-1.506,"lng":102.122,"status":""},
-  {"id":29,"nama":"ODP-RMB-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":28,"lat":-1.5038,"lng":102.1235,"status":""},
-  {"id":30,"nama":"ODP-RMB-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":28,"lat":-1.5078,"lng":102.1242,"status":""},
-  {"id":31,"nama":"ODC-RMB-FB","jenis":"ODC","ip":"","port":"96 Core","parent":27,"lat":-1.513,"lng":102.115,"status":""},
-  {"id":32,"nama":"ODP-RMB-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":31,"lat":-1.5108,"lng":102.1165,"status":""},
-  {"id":33,"nama":"ODP-RMB-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":31,"lat":-1.5148,"lng":102.1172,"status":""}
+  {"id":9,"nama":"ONT-PSR-FA/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":8,"lat":-1.4751,"lng":102.128,"status":"Normal"},
+  {"id":10,"nama":"ONT-PSR-FA/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":8,"lat":-1.4764,"lng":102.1283,"status":"Gangguan"},
+  {"id":11,"nama":"ODP-PSR-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":7,"lat":-1.4798,"lng":102.1282,"status":""},
+  {"id":12,"nama":"ONT-PSR-FA/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":11,"lat":-1.4791,"lng":102.1287,"status":"Normal"},
+  {"id":13,"nama":"ONT-PSR-FA/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":11,"lat":-1.4804,"lng":102.129,"status":"Normal"},
+  {"id":14,"nama":"ODC-PSR-FB","jenis":"ODC","ip":"","port":"96 Core","parent":6,"lat":-1.485,"lng":102.119,"status":""},
+  {"id":15,"nama":"ODP-PSR-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":14,"lat":-1.4828,"lng":102.1205,"status":""},
+  {"id":16,"nama":"ONT-PSR-FB/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":15,"lat":-1.4821,"lng":102.121,"status":"Normal"},
+  {"id":17,"nama":"ONT-PSR-FB/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":15,"lat":-1.4834,"lng":102.1213,"status":"Normal"},
+  {"id":18,"nama":"ODP-PSR-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":14,"lat":-1.4868,"lng":102.1212,"status":""},
+  {"id":19,"nama":"ONT-PSR-FB/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":18,"lat":-1.4861,"lng":102.1217,"status":"Normal"},
+  {"id":20,"nama":"ONT-PSR-FB/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":18,"lat":-1.4874,"lng":102.122,"status":"Normal"},
+  {"id":21,"nama":"OLT Cadika","jenis":"OLT","ip":"10.10.1.2","port":"16 PON","parent":2,"lat":-1.485,"lng":102.113,"status":"Normal"},
+  {"id":22,"nama":"ODC-CDK-FA","jenis":"ODC","ip":"","port":"144 Core","parent":21,"lat":-1.481,"lng":102.116,"status":""},
+  {"id":23,"nama":"ODP-CDK-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":22,"lat":-1.4788,"lng":102.1175,"status":""},
+  {"id":24,"nama":"ONT-CDK-FA/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":23,"lat":-1.4781,"lng":102.118,"status":"Normal"},
+  {"id":25,"nama":"ONT-CDK-FA/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":23,"lat":-1.4794,"lng":102.1183,"status":"Normal"},
+  {"id":26,"nama":"ODP-CDK-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":22,"lat":-1.4828,"lng":102.1182,"status":""},
+  {"id":27,"nama":"ONT-CDK-FA/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":26,"lat":-1.4821,"lng":102.1187,"status":"Normal"},
+  {"id":28,"nama":"ONT-CDK-FA/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":26,"lat":-1.4834,"lng":102.119,"status":"Normal"},
+  {"id":29,"nama":"ODC-CDK-FB","jenis":"ODC","ip":"","port":"96 Core","parent":21,"lat":-1.488,"lng":102.109,"status":""},
+  {"id":30,"nama":"ODP-CDK-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":29,"lat":-1.4858,"lng":102.1105,"status":""},
+  {"id":31,"nama":"ONT-CDK-FB/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":30,"lat":-1.4851,"lng":102.111,"status":"Normal"},
+  {"id":32,"nama":"ONT-CDK-FB/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":30,"lat":-1.4864,"lng":102.1113,"status":"Normal"},
+  {"id":33,"nama":"ODP-CDK-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":29,"lat":-1.4898,"lng":102.1112,"status":""},
+  {"id":34,"nama":"ONT-CDK-FB/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":33,"lat":-1.4891,"lng":102.1117,"status":"Normal"},
+  {"id":35,"nama":"ONT-CDK-FB/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":33,"lat":-1.4904,"lng":102.112,"status":"Normal"},
+  {"id":36,"nama":"OLT Bathin III","jenis":"OLT","ip":"10.10.1.3","port":"16 PON","parent":3,"lat":-1.513,"lng":102.103,"status":"Normal"},
+  {"id":37,"nama":"ODC-BTH-FA","jenis":"ODC","ip":"","port":"144 Core","parent":36,"lat":-1.509,"lng":102.106,"status":""},
+  {"id":38,"nama":"ODP-BTH-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":37,"lat":-1.5068,"lng":102.1075,"status":""},
+  {"id":39,"nama":"ONT-BTH-FA/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":38,"lat":-1.5061,"lng":102.108,"status":"Normal"},
+  {"id":40,"nama":"ONT-BTH-FA/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":38,"lat":-1.5074,"lng":102.1083,"status":"Normal"},
+  {"id":41,"nama":"ODP-BTH-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":37,"lat":-1.5108,"lng":102.1082,"status":""},
+  {"id":42,"nama":"ONT-BTH-FA/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":41,"lat":-1.5101,"lng":102.1087,"status":"Gangguan"},
+  {"id":43,"nama":"ONT-BTH-FA/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":41,"lat":-1.5114,"lng":102.109,"status":"Normal"},
+  {"id":44,"nama":"ODC-BTH-FB","jenis":"ODC","ip":"","port":"96 Core","parent":36,"lat":-1.516,"lng":102.099,"status":""},
+  {"id":45,"nama":"ODP-BTH-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":44,"lat":-1.5138,"lng":102.1005,"status":""},
+  {"id":46,"nama":"ONT-BTH-FB/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":45,"lat":-1.5131,"lng":102.101,"status":"Gangguan"},
+  {"id":47,"nama":"ONT-BTH-FB/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":45,"lat":-1.5144,"lng":102.1013,"status":"Normal"},
+  {"id":48,"nama":"ODP-BTH-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":44,"lat":-1.5178,"lng":102.1012,"status":""},
+  {"id":49,"nama":"ONT-BTH-FB/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":48,"lat":-1.5171,"lng":102.1017,"status":"Gangguan"},
+  {"id":50,"nama":"ONT-BTH-FB/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":48,"lat":-1.5184,"lng":102.102,"status":"Normal"},
+  {"id":51,"nama":"OLT Pasir Putih","jenis":"OLT","ip":"10.10.1.4","port":"16 PON","parent":3,"lat":-1.51,"lng":102.119,"status":"Normal"},
+  {"id":52,"nama":"ODC-PSP-FA","jenis":"ODC","ip":"","port":"144 Core","parent":51,"lat":-1.506,"lng":102.122,"status":""},
+  {"id":53,"nama":"ODP-PSP-FA/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":52,"lat":-1.5038,"lng":102.1235,"status":""},
+  {"id":54,"nama":"ONT-PSP-FA/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":53,"lat":-1.5031,"lng":102.124,"status":"Normal"},
+  {"id":55,"nama":"ONT-PSP-FA/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":53,"lat":-1.5044,"lng":102.1243,"status":"Normal"},
+  {"id":56,"nama":"ODP-PSP-FA/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":52,"lat":-1.5078,"lng":102.1242,"status":""},
+  {"id":57,"nama":"ONT-PSP-FA/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":56,"lat":-1.5071,"lng":102.1247,"status":"Normal"},
+  {"id":58,"nama":"ONT-PSP-FA/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":56,"lat":-1.5084,"lng":102.125,"status":"Normal"},
+  {"id":59,"nama":"ODC-PSP-FB","jenis":"ODC","ip":"","port":"96 Core","parent":51,"lat":-1.513,"lng":102.115,"status":""},
+  {"id":60,"nama":"ODP-PSP-FB/01","jenis":"ODP","ip":"","port":"8 Port (Splitter 1:8)","parent":59,"lat":-1.5108,"lng":102.1165,"status":""},
+  {"id":61,"nama":"ONT-PSP-FB/01-1","jenis":"ONT","ip":"","port":"1 Port","parent":60,"lat":-1.5101,"lng":102.117,"status":"Normal"},
+  {"id":62,"nama":"ONT-PSP-FB/01-2","jenis":"ONT","ip":"","port":"1 Port","parent":60,"lat":-1.5114,"lng":102.1173,"status":"Normal"},
+  {"id":63,"nama":"ODP-PSP-FB/02","jenis":"ODP","ip":"","port":"16 Port (Splitter 1:16)","parent":59,"lat":-1.5148,"lng":102.1172,"status":""},
+  {"id":64,"nama":"ONT-PSP-FB/02-1","jenis":"ONT","ip":"","port":"1 Port","parent":63,"lat":-1.5141,"lng":102.1177,"status":"Gangguan"},
+  {"id":65,"nama":"ONT-PSP-FB/02-2","jenis":"ONT","ip":"","port":"1 Port","parent":63,"lat":-1.5154,"lng":102.118,"status":"Normal"}
 ];
 // STO (Sentral Telepon Otomat) Muara Bungo: posisi TETAP, terpisah dari DATA.
 // Tidak ikut terhapus/berubah saat data ditambah, diimport, atau direset.
@@ -280,11 +312,12 @@ const STO = Object.freeze({id:0,nama:"STO Muara Bungo",jenis:"STO",ip:"",port:""
 let SIMULASI_STATUS = true;
 // Data hasil tambah/import (tersimpan di browser) menggantikan data sample
 try{const sv=localStorage.getItem("nms_data"); if(sv){ DATA=JSON.parse(sv); SIMULASI_STATUS = false; }}catch(e){}
-const WARNA = {Router:'#3b82f6',Switch:'#06b6d4','Access Point':'#ec4899',OLT:'#8b5cf6',ODC:'#f59e0b',ODP:'#b91010'};
+const WARNA = {Router:'#3b82f6',Switch:'#06b6d4','Access Point':'#ec4899',OLT:'#8b5cf6',ODC:'#f59e0b',ODP:'#b91010',ONT:'#10b981'};
 let byId = {};
 
 // Status rekursif: ber-IP pakai status sendiri, pasif ikut parent
 function getStatus(d){
+  if(d.jenis==='ONT' && d.status==='Gangguan') return 'Gangguan'; // ONT bisa gangguan sendiri
   if(d.ip) return d.status || 'Normal';
   if(d.parent && byId[d.parent]) return getStatus(byId[d.parent]);
   return 'Normal';
@@ -295,11 +328,12 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 // Statistik
 function updateStats(){
   const odpDown = DATA.filter(d=>d.jenis==='ODP'&&getStatus(d)==='Gangguan').length;
+  const ontDown = DATA.filter(d=>d.jenis==='ONT'&&getStatus(d)==='Gangguan').length;
   document.getElementById('sNode').innerHTML = (DATA.length+1)+' <span>Node</span>';
   document.getElementById('sPasif').innerHTML = (count('ODC')+count('ODP'))+' <span>ODC / ODP</span>';
   document.getElementById('sOlt').innerHTML = count('OLT')+' <span style="color:#10b981">Aktif</span>';
-  document.getElementById('sDown').style.color = odpDown>0?'#ef4444':'#10b981';
-  document.getElementById('sDown').innerHTML = odpDown+' <span>ODP</span>';
+  document.getElementById('sDown').style.color = (odpDown+ontDown)>0?'#ef4444':'#10b981';
+  document.getElementById('sDown').innerHTML = odpDown+' <span>ODP</span> · '+ontDown+' <span>ONT</span>';
 }
 
 // Tema & sidebar
@@ -330,8 +364,8 @@ function drawMap(){
     .addTo(layer).bindPopup('<b>'+STO.nama+'</b><br>Jenis: <b>STO</b><br>Posisi tetap')
     .bindTooltip('STO',{permanent:true,direction:'top',offset:[0,-10]});
   DATA.forEach(d=>{
-    // tanpa induk -> terhubung langsung ke STO (kecuali ODC/ODP)
-    const p = (d.parent && byId[d.parent]) ? byId[d.parent] : (['ODC','ODP'].includes(d.jenis) ? null : STO);
+    // tanpa induk -> terhubung langsung ke STO (kecuali ODC/ODP/ONT)
+    const p = (d.parent && byId[d.parent]) ? byId[d.parent] : (['ODC','ODP','ONT'].includes(d.jenis) ? null : STO);
     if(p){
       const st = getStatus(d);
       L.polyline([[d.lat,d.lng],[p.lat,p.lng]],{color:st==='Normal'?'#3b82f6':'#ef4444',weight:3.5,opacity:.9,dashArray:'5, 5'})
@@ -341,7 +375,7 @@ function drawMap(){
   DATA.forEach(d=>{
     const st = getStatus(d);
     markers[d.id] = L.circleMarker([d.lat,d.lng],{
-      radius:d.jenis==='ODP'?6:9,
+      radius:d.jenis==='ONT'?4:(d.jenis==='ODP'?6:9),
       fillColor: st==='Gangguan'?'#ef4444':(WARNA[d.jenis]||'#6b7280'),
       color:'#fff',weight:2,fillOpacity:1
     }).addTo(layer).bindPopup(
@@ -358,11 +392,11 @@ function drawMap(){
 
 let chartObj;
 function drawChart(){
-  const vals = [count('Router'),count('OLT'),count('ODC'),count('ODP')];
+  const vals = [count('Router'),count('OLT'),count('ODC'),count('ODP'),count('ONT')];
   if(chartObj){chartObj.data.datasets[0].data = vals; chartObj.update(); return;}
   chartObj = new Chart(document.getElementById('chart'),{
     type:'doughnut',
-    data:{labels:['Router','OLT','ODC','ODP'],datasets:[{data:vals,backgroundColor:['#3b82f6','#8b5cf6','#f59e0b','#b91010'],borderWidth:0}]},
+    data:{labels:['Router','OLT','ODC','ODP','ONT'],datasets:[{data:vals,backgroundColor:['#3b82f6','#8b5cf6','#f59e0b','#b91010','#10b981'],borderWidth:0}]},
     options:{responsive:true,cutout:'75%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}
   });
 }
@@ -444,7 +478,7 @@ function importFile(){
         if(!r.some(c=>String(c).trim()!=='')) return;
         const lat = parseFloat(r[5]), lng = parseFloat(r[6]);
         if(r.length<7 || !String(r[0]).trim() || isNaN(lat) || isNaN(lng)){gagal++;return;}
-        out.push({id:out.length+1,nama:String(r[0]).trim(),jenis:String(r[1]).trim(),ip:String(r[2]).trim(),port:String(r[3]).trim(),parent:parseInt(r[4])||null,lat,lng,status:String(r[2]).trim()?(/gangguan|down|off|rusak|loss/i.test(String(r[7]||''))?'Gangguan':'Normal'):''});
+        out.push({id:out.length+1,nama:String(r[0]).trim(),jenis:String(r[1]).trim(),ip:String(r[2]).trim(),port:String(r[3]).trim(),parent:parseInt(r[4])||null,lat,lng,status:(String(r[2]).trim()||/^ont$/i.test(String(r[1]).trim()))?(/gangguan|down|off|rusak|loss/i.test(String(r[7]||''))?'Gangguan':'Normal'):''});
       });
       out.forEach(d=>{ if(d.parent>out.length || d.parent===d.id) d.parent = null; });
       DATA = out; fitted = false; save(); rebuild();
@@ -468,6 +502,7 @@ function acakStatus(){
       ips[Math.floor(Math.random()*ips.length)].status = 'Gangguan';
     }
   }
+  DATA.filter(d=>d.jenis==='ONT').forEach(d=>{ d.status = Math.random()<0.1 ? 'Gangguan' : 'Normal'; });
   rebuild();
 }
 
